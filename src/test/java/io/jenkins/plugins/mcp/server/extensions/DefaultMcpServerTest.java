@@ -43,6 +43,12 @@ import io.jenkins.plugins.mcp.server.junit.JenkinsMcpClientBuilder;
 import io.jenkins.plugins.mcp.server.junit.McpClientTest;
 import io.jenkins.plugins.mcp.server.junit.TestUtils;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.io.IOException;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -153,6 +159,8 @@ class DefaultMcpServerTest {
             }
         }
         jenkins.waitUntilNoActivityUpTo(MIN_1);
+        Path tmpDir = jenkins.jenkins.getRootDir().toPath().resolve("work");
+        deleteRecursivelyIfExists(tmpDir);
     }
 
     @McpClientTest
@@ -425,5 +433,23 @@ class DefaultMcpServerTest {
         authStrategy.setAllowAnonymousRead(false);
         jenkins.jenkins.setAuthorizationStrategy(authStrategy);
         jenkins.jenkins.save();
+    }
+
+    private static void deleteRecursivelyIfExists(Path path) throws IOException {
+        if (Files.exists(path)) {
+            Files.walkFileTree(path, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    Files.deleteIfExists(file);
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult postVisitDirectory(Path dir, IOException exc) throws IOException {
+                    Files.deleteIfExists(dir);
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        }
     }
 }
